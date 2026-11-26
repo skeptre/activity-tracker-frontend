@@ -47,7 +47,7 @@ yarn web            # run in the browser
 npx expo export --platform web   # static web build in dist/
 ```
 
-The web build is deployed to Cloudflare Workers (static assets, see `wrangler.jsonc`) by Workers Builds on every push to this branch.
+The web build is deployed to Cloudflare Workers (static assets, see `wrangler.jsonc`) by Workers Builds on every push to `master`.
 
 To use the real backend, run [activity-tracker-backend](https://github.com/LG-04/activity-tracker-backend) (Express and SQLite) and set `EXPO_PUBLIC_API_URL` in `.env`.
 
@@ -68,4 +68,4 @@ Views stay thin. State lives in MobX view models and React context, and services
 
 ## Credits
 
-Originally built by a student team for the Year 2 Thematic Project at Manchester Metropolitan University. The original history is preserved on the `master` branch, and the backend lives in its own repository. The 2026 redesign is on the `redesign-2026` branch.
+Originally built by a student team for the Year 2 Thematic Project at Manchester Metropolitan University. The team's original version is kept under the `team-original` tag, and the backend lives in its own repository.
