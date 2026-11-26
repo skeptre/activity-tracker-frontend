@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
 import { useNavigation, CompositeNavigationProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { Feather } from '@expo/vector-icons';
@@ -18,6 +18,9 @@ type LoginScreenNavigationProp = CompositeNavigationProp<
   StackNavigationProp<AuthStackParamList, 'Login'>,
   StackNavigationProp<MainStackParamList>
 >;
+
+/** The web build has no hosted API, so it runs as a demo only. */
+const WEB_DEMO = Platform.OS === 'web';
 
 interface LoginFormData {
   email: string;
@@ -46,6 +49,32 @@ const LoginView: React.FC = () => {
     setDemoLoading(true);
     await authViewModel.loginDemo();
   }, []);
+
+  if (WEB_DEMO) {
+    return (
+      <AuthLayout
+        eyebrow="Web demo"
+        title={'Every step\ncounts.'}
+        subtitle="Track your steps, close your rings and climb the leaderboard with friends."
+      >
+        <Button
+          title="Explore the demo"
+          size="large"
+          fullWidth
+          loading={demoLoading}
+          onPress={startDemo}
+          icon={<Feather name="play-circle" size={18} color={theme.colors.onAccent} />}
+        />
+        <View style={styles.demoNote}>
+          <Feather name="info" size={14} color={theme.colors.textLight} style={{ marginTop: 2 }} />
+          <Text style={styles.demoNoteText}>
+            This web version runs in demo mode with sample data, so there is nothing to sign up for. On a phone, the app
+            counts real steps from the device's step sensor.
+          </Text>
+        </View>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout
@@ -114,6 +143,17 @@ const styles = StyleSheet.create({
   footer: { marginTop: 28, alignItems: 'center' },
   footerText: { fontFamily: fonts.body, color: theme.colors.textSecondary, fontSize: 15 },
   footerLink: { fontFamily: fonts.bodyBold, color: theme.colors.primary },
+  demoNote: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 20,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.backgroundLight,
+  },
+  demoNoteText: { flex: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary },
 });
 
 export default LoginView;

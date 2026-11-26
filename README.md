@@ -13,7 +13,7 @@ Built with **React Native, Expo and TypeScript**. It began as a Year 2 team proj
 
 ## Try it in 10 seconds
 
-On the sign-in screen, tap **Explore the demo**. It signs you in as a local demo user, with no backend or account needed. The week is filled with realistic sample data, so every screen has something to show.
+Open the **[web demo](https://activity-tracker.aliskepss.workers.dev)** and tap **Explore the demo**. The web version is demo-only: it signs you in as a local demo user, with no backend or account needed, and fills the week with realistic sample data so every screen has something to show. Sign-up, sign-in and real step counting are part of the phone build, which talks to the team's API.
 
 ## Features
 
