@@ -68,4 +68,4 @@ Views stay thin. State lives in MobX view models and React context, and services
 
 ## Credits
 
-Originally built by a student team for the Year 2 Thematic Project at Manchester Metropolitan University. The team's original version is kept under the `team-original` tag, and the backend lives in its own repository.
+Originally built by a student team for the Year 2 Thematic Project at Manchester Metropolitan University. The team's original version is commit `4936ae1` in this history, and the backend lives in its own repository.
