@@ -1,6 +1,13 @@
+import { NavigatorScreenParams } from '@react-navigation/native';
+
+export type TabParamList = {
+    Today: undefined;
+    Workouts: undefined;
+    Ranks: undefined;
+    Profile: undefined;
+};
+
 export type MainStackParamList = {
-    Home: undefined;
+    Tabs: NavigatorScreenParams<TabParamList>;
     CreateActivity: undefined;
-    ActivityTracker: undefined;
-    Settings: undefined;
-}; 
+};

@@ -7,6 +7,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // Key for storing user data in AsyncStorage
 const USER_STORAGE_KEY = 'user_data';
 
+/** Token used for the offline demo account (no backend needed). */
+export const DEMO_SESSION_TOKEN = 'demo-session';
+
 class AuthViewModel {
     private state: AuthState = {
         user: null,
@@ -54,6 +57,22 @@ class AuthViewModel {
                 this.state.isLoading = false;
             });
         }
+    }
+
+    /** Signs in a local demo user so the app can be explored without the API. */
+    async loginDemo(): Promise<void> {
+        await AsyncStorage.setItem('session_token', DEMO_SESSION_TOKEN);
+        this.setUser({
+            id: 'demo',
+            firstName: 'Sam',
+            lastName: 'Taylor',
+            email: 'demo@activitytracker.app',
+            createdAt: new Date().toISOString(),
+        });
+    }
+
+    get isDemo(): boolean {
+        return this.state.user?.id === 'demo';
     }
 
     get user(): User | null {

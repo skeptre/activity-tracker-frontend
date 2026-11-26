@@ -1,262 +1,140 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  SafeAreaView,
-  ScrollView,
-  Switch,
-  Alert,
-  StatusBar,
-} from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { MainStackParamList } from '../types/navigation';
-import { useNavigation } from '@react-navigation/native';
-import { authService } from '../../../features/auth/services/authService';
-import { authViewModel } from '../../../features/auth/viewModels/AuthViewModel';
+import { View, StyleSheet, Switch, Pressable } from 'react-native';
+import { observer } from 'mobx-react-lite';
+import { Feather } from '@expo/vector-icons';
+import { authService } from '../../auth/services/authService';
+import { authViewModel } from '../../auth/viewModels/AuthViewModel';
+import { useStepCounter } from '../../../providers/StepCounterProvider';
+import ActivityRings from '../../../components/ui/ActivityRings';
+import Button from '../../../components/Button';
+import { Screen, Card, Display, Body, Label, Chip, SectionHeader, formatNumber } from '../../../components/ui/primitives';
+import theme from '../../../constants/theme';
 
-type SettingsNavigationProp = StackNavigationProp<MainStackParamList, 'Settings'>;
+const c = theme.colors;
 
-const SettingsView: React.FC = () => {
-  const navigation = useNavigation<SettingsNavigationProp>();
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
+const ProfileView: React.FC = observer(() => {
+  const { weeklyData, weeklyAverage, todayData } = useStepCounter();
+  const [notifications, setNotifications] = useState(true);
+  const [signingOut, setSigningOut] = useState(false);
+  const user = authViewModel.user;
 
-  const handleLogout = async () => {
-    Alert.alert(
-      "Log Out",
-      "Are you sure you want to log out?",
-      [
-        {
-          text: "Cancel",
-          style: "cancel"
-        },
-        {
-          text: "Log Out",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              setIsLoggingOut(true);
-              await authService.logout();
-              // Use authViewModel to logout which will trigger the AppNavigator
-              // to show the Auth stack with the Login screen
-              authViewModel.logout();
-            } catch (error) {
-              console.error('Logout error:', error);
-              Alert.alert('Error', 'Failed to log out. Please try again.');
-            } finally {
-              setIsLoggingOut(false);
-            }
-          }
-        }
-      ]
-    );
+  const weekTotal = weeklyData.reduce((s, d) => s + d.steps, 0);
+  const goalDays = weeklyData.filter((d) => d.steps >= 10000).length;
+  const weekKm = weeklyData.reduce((s, d) => s + d.distance, 0);
+
+  const signOut = async () => {
+    setSigningOut(true);
+    try {
+      await authService.logout();
+    } finally {
+      authViewModel.logout();
+      setSigningOut(false);
+    }
   };
 
-  const toggleDarkMode = () => setIsDarkMode(previousState => !previousState);
-  const toggleNotifications = () => setNotificationsEnabled(previousState => !previousState);
-
-  const goBack = () => navigation.goBack();
-
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={goBack} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#16a34a" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Settings</Text>
-        <View style={{ width: 24 }} />
+    <Screen glow={c.violet}>
+      <View style={styles.hero}>
+        <ActivityRings
+          size={128}
+          stroke={9}
+          gap={3}
+          rings={[
+            { progress: todayData.steps / 10000, from: c.primary, to: c.primaryLight },
+            { progress: todayData.duration / 90, from: c.lime, to: '#ECFFB8' },
+            { progress: todayData.distance / 6, from: c.violet, to: '#D7D0FF' },
+          ]}
+        >
+          <Display size={30}>{(user?.name || 'U').charAt(0).toUpperCase()}</Display>
+        </ActivityRings>
+        <Display size={24} style={{ marginTop: 14 }}>
+          {user?.name || 'Your profile'}
+        </Display>
+        <Body size={14} color={c.textLight}>
+          {user?.email}
+        </Body>
+        {authViewModel.isDemo && <Chip text="DEMO ACCOUNT" color={c.violet} style={{ alignSelf: 'center', marginTop: 10 }} />}
       </View>
-      
-      <ScrollView style={styles.content}>
-        {/* Profile Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Profile</Text>
-          <TouchableOpacity style={styles.settingItem}>
-            <MaterialCommunityIcons name="account" size={22} color="#16a34a" />
-            <Text style={styles.settingText}>Edit Profile</Text>
-            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.settingItem}>
-            <MaterialCommunityIcons name="shield-account" size={22} color="#16a34a" />
-            <Text style={styles.settingText}>Privacy</Text>
-            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-          </TouchableOpacity>
-        </View>
-        
-        {/* Preferences Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Preferences</Text>
-          
-          <View style={styles.settingItem}>
-            <MaterialCommunityIcons name="theme-light-dark" size={22} color="#16a34a" />
-            <Text style={styles.settingText}>Dark Mode</Text>
-            <Switch
-              trackColor={{ false: "#e2e8f0", true: "#86efac" }}
-              thumbColor={isDarkMode ? "#16a34a" : "#f2f2f2"}
-              onValueChange={toggleDarkMode}
-              value={isDarkMode}
-            />
-          </View>
-          
-          <View style={styles.settingItem}>
-            <MaterialCommunityIcons name="bell" size={22} color="#16a34a" />
-            <Text style={styles.settingText}>Notifications</Text>
-            <Switch
-              trackColor={{ false: "#e2e8f0", true: "#86efac" }}
-              thumbColor={notificationsEnabled ? "#16a34a" : "#f2f2f2"}
-              onValueChange={toggleNotifications}
-              value={notificationsEnabled}
-            />
-          </View>
-          
-          <TouchableOpacity style={styles.settingItem}>
-            <MaterialCommunityIcons name="earth" size={22} color="#16a34a" />
-            <Text style={styles.settingText}>Language</Text>
-            <View style={styles.valueContainer}>
-              <Text style={styles.valueText}>English</Text>
-              <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-            </View>
-          </TouchableOpacity>
-        </View>
-        
-        {/* Account Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Account</Text>
-          
-          <TouchableOpacity style={styles.settingItem}>
-            <MaterialCommunityIcons name="security" size={22} color="#16a34a" />
-            <Text style={styles.settingText}>Change Password</Text>
-            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.settingItem}>
-            <MaterialCommunityIcons name="backup-restore" size={22} color="#16a34a" />
-            <Text style={styles.settingText}>Backup Data</Text>
-            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={[styles.settingItem, styles.logoutItem]} 
-            onPress={handleLogout}
-            disabled={isLoggingOut}
-          >
-            <MaterialCommunityIcons name="logout" size={22} color="#ef4444" />
-            <Text style={styles.logoutText}>
-              {isLoggingOut ? "Logging out..." : "Log Out"}
-            </Text>
-          </TouchableOpacity>
-        </View>
-        
-        {/* About Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>About</Text>
-          
-          <TouchableOpacity style={styles.settingItem}>
-            <MaterialCommunityIcons name="information" size={22} color="#16a34a" />
-            <Text style={styles.settingText}>About Activity Tracker</Text>
-            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.settingItem}>
-            <MaterialCommunityIcons name="help-circle" size={22} color="#16a34a" />
-            <Text style={styles.settingText}>Help & Support</Text>
-            <Ionicons name="chevron-forward" size={18} color="#94a3b8" />
-          </TouchableOpacity>
-        </View>
-        
-        <View style={styles.versionContainer}>
-          <Text style={styles.versionText}>Version 1.0.0</Text>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
-  );
-};
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-  },
-  backButton: {
-    padding: 4,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#0f172a',
-  },
-  content: {
-    flex: 1,
-  },
-  section: {
-    marginBottom: 24,
-    paddingHorizontal: 16,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#64748b',
-    marginBottom: 12,
-    marginTop: 8,
-  },
-  settingItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-  },
-  settingText: {
-    flex: 1,
-    marginLeft: 12,
-    fontSize: 16,
-    color: '#0f172a',
-  },
-  valueContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  valueText: {
-    fontSize: 15,
-    color: '#64748b',
-    marginRight: 4,
-  },
-  logoutItem: {
-    borderBottomWidth: 0,
-  },
-  logoutText: {
-    flex: 1,
-    marginLeft: 12,
-    fontSize: 16,
-    color: '#ef4444',
-    fontWeight: '500',
-  },
-  versionContainer: {
-    alignItems: 'center',
-    paddingVertical: 20,
-    paddingBottom: 40,
-  },
-  versionText: {
-    fontSize: 14,
-    color: '#94a3b8',
-  },
+      <View style={styles.stats}>
+        <Stat value={formatNumber(weekTotal)} label="Steps this week" />
+        <Stat value={`${goalDays}/7`} label="Goal days" />
+        <Stat value={weekKm.toFixed(1)} label="Km walked" />
+      </View>
+
+      <SectionHeader title="Goals" />
+      <Card>
+        <Row icon="target" title="Daily step goal" value="10,000" />
+        <Row icon="activity" title="Weekly average" value={formatNumber(weeklyAverage)} border />
+      </Card>
+
+      <SectionHeader title="Preferences" />
+      <Card>
+        <View style={styles.row}>
+          <Feather name="bell" size={18} color={c.textSecondary} />
+          <Body color={c.text} weight="medium" style={{ flex: 1, marginLeft: 14 }}>
+            Daily reminders
+          </Body>
+          <Switch
+            value={notifications}
+            onValueChange={setNotifications}
+            trackColor={{ false: '#2A333F', true: c.primaryDark }}
+            thumbColor={notifications ? c.primary : '#8B95A1'}
+          />
+        </View>
+        <Row icon="moon" title="Appearance" value="Dark" border />
+        <Row icon="shield" title="Privacy" value="Friends only" border />
+      </Card>
+
+      <Button
+        title="Sign out"
+        type="danger"
+        onPress={signOut}
+        loading={signingOut}
+        fullWidth
+        icon={<Feather name="log-out" size={16} color={c.error} />}
+        style={{ marginTop: 28 }}
+      />
+      <Body size={12} color={c.textLight} style={{ textAlign: 'center', marginTop: 16 }}>
+        Activity Tracker · built with React Native & Expo
+      </Body>
+    </Screen>
+  );
 });
 
-export default SettingsView; 
+const Stat: React.FC<{ value: string; label: string }> = ({ value, label }) => (
+  <Card style={styles.stat}>
+    <Display size={20}>{value}</Display>
+    <Label size={9} style={{ marginTop: 6 }}>
+      {label}
+    </Label>
+  </Card>
+);
+
+const Row: React.FC<{ icon: keyof typeof Feather.glyphMap; title: string; value: string; border?: boolean }> = ({
+  icon,
+  title,
+  value,
+  border,
+}) => (
+  <Pressable style={[styles.row, border && styles.border]}>
+    <Feather name={icon} size={18} color={c.textSecondary} />
+    <Body color={c.text} weight="medium" style={{ flex: 1, marginLeft: 14 }}>
+      {title}
+    </Body>
+    <Body size={14} color={c.textLight}>
+      {value}
+    </Body>
+    <Feather name="chevron-right" size={16} color={c.textLight} style={{ marginLeft: 6 }} />
+  </Pressable>
+);
+
+const styles = StyleSheet.create({
+  hero: { alignItems: 'center', marginTop: 8 },
+  stats: { flexDirection: 'row', gap: 10, marginTop: 24 },
+  stat: { flex: 1, alignItems: 'center', paddingVertical: 16, paddingHorizontal: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
+  border: { borderTopWidth: 1, borderTopColor: c.border },
+});
+
+export default ProfileView;

@@ -1,25 +1,18 @@
-import React, { useCallback } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  KeyboardAvoidingView, 
-  Platform, 
-  ScrollView, 
-  StatusBar,
-  SafeAreaView
-} from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useNavigation, CompositeNavigationProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
+import { Feather } from '@expo/vector-icons';
 import { AuthStackParamList } from '../types/navigation';
 import { MainStackParamList } from '../../home/types/navigation';
 import { signInService } from '../services/authService';
-import { useTheme } from '../../../providers/ThemeProvider';
 import Button from '../../../components/Button';
 import ControlledInput from '../../../components/form/ControlledInput';
 import ErrorMessage from '../../../components/form/ErrorMessage';
 import useFormWithValidation from '../../../hooks/useFormWithValidation';
 import { authViewModel } from '../viewModels/AuthViewModel';
+import AuthLayout from '../components/AuthLayout';
+import theme, { fonts } from '../../../constants/theme';
 
 type LoginScreenNavigationProp = CompositeNavigationProp<
   StackNavigationProp<AuthStackParamList, 'Login'>,
@@ -31,186 +24,96 @@ interface LoginFormData {
   password: string;
 }
 
-/**
- * LoginViewRefactored component using reusable components, theme provider, and form management
- */
-const LoginViewRefactored: React.FC = () => {
-  const theme = useTheme();
+const LoginView: React.FC = () => {
   const navigation = useNavigation<LoginScreenNavigationProp>();
-  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [demoLoading, setDemoLoading] = useState(false);
 
-  // Setup react-hook-form
-  const { control, submitForm, isSubmitting, formState: { errors } } = useFormWithValidation<LoginFormData>({
-    defaultValues: {
-      email: '',
-      password: '',
-    },
+  const { control, submitForm, isSubmitting } = useFormWithValidation<LoginFormData>({
+    defaultValues: { email: '', password: '' },
     onValid: async (data) => {
       setServerError(null);
-      
       try {
-        // Get user profile from sign-in service
         const userProfile = await signInService(data.email, data.password);
-        
-        // Set the user in the authViewModel
-        // This will trigger the AppNavigator to show the Main stack with Home screen
         authViewModel.setUser(userProfile);
-      } catch (error) {
-        setServerError('Invalid email or password. Please try again.');
+      } catch {
+        setServerError("We couldn't sign you in. Check your details, or explore the demo below.");
       }
-    }
+    },
   });
 
-  const navigateToSignUp = useCallback(() => {
-    navigation.navigate('SignUp');
-  }, [navigation]);
-
-  const handleForgotPassword = useCallback(() => {
-    // Implement forgot password functionality
-    console.log('Forgot password pressed');
+  const startDemo = useCallback(async () => {
+    setDemoLoading(true);
+    await authViewModel.loginDemo();
   }, []);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={[styles.appTitle, { color: theme.colors.primary, fontSize: theme.fontSize.xxl }]}>
-          Activity Tracker
-        </Text>
-        <Text style={[styles.headerTitle, { color: theme.colors.textSecondary, fontSize: theme.fontSize.lg }]}>
-          Sign in
-        </Text>
-      </View>
-      
-      <KeyboardAvoidingView
-        style={styles.innerContainer}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
-      >
-        <ScrollView 
-          contentContainerStyle={styles.scrollContent} 
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.formContainer}>
-            <ErrorMessage message={serverError} />
+    <AuthLayout
+      eyebrow="Welcome back"
+      title={'Every step\ncounts.'}
+      subtitle="Track your steps, close your rings and climb the leaderboard with friends."
+    >
+      <ErrorMessage message={serverError} />
 
-            <ControlledInput<LoginFormData>
-              name="email"
-              control={control}
-              label="Email Address"
-              placeholder="Enter your email"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              rules={{
-                required: 'Email is required',
-                pattern: {
-                  value: /\S+@\S+\.\S+/,
-                  message: 'Please enter a valid email',
-                },
-              }}
-            />
-            
-            <ControlledInput<LoginFormData>
-              name="password"
-              control={control}
-              label="Password"
-              placeholder="Enter your password"
-              isPassword
-              autoCapitalize="none"
-              rules={{
-                required: 'Password is required',
-              }}
-            />
-            
-            <Text 
-              style={[
-                styles.forgotPasswordText, 
-                { 
-                  color: theme.colors.primary,
-                  fontSize: theme.fontSize.sm,
-                  marginBottom: theme.spacing.large,
-                }
-              ]} 
-              onPress={handleForgotPassword}
-            >
-              Forgot Password?
-            </Text>
-            
-            <Button
-              title="Sign in"
-              onPress={submitForm}
-              loading={isSubmitting}
-              fullWidth
-              size="large"
-            />
-            
-            <View style={[styles.signUpPrompt, { marginTop: theme.spacing.large }]}>
-              <Text style={{ color: theme.colors.textLight }}>
-                Don't have an account?
-              </Text>
-              <Text 
-                style={{ 
-                  color: theme.colors.primary, 
-                  fontWeight: '600',
-                  marginLeft: theme.spacing.small,
-                }} 
-                onPress={navigateToSignUp}
-              >
-                Sign up
-              </Text>
-            </View>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      <ControlledInput<LoginFormData>
+        name="email"
+        control={control}
+        label="Email"
+        icon="mail"
+        placeholder="you@example.com"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        rules={{
+          required: 'Email is required',
+          pattern: { value: /\S+@\S+\.\S+/, message: 'Please enter a valid email' },
+        }}
+      />
+      <ControlledInput<LoginFormData>
+        name="password"
+        control={control}
+        label="Password"
+        icon="lock"
+        placeholder="Your password"
+        isPassword
+        autoCapitalize="none"
+        rules={{ required: 'Password is required' }}
+      />
+
+      <Button title="Sign in" onPress={submitForm} loading={isSubmitting} fullWidth size="large" style={{ marginTop: 10 }} />
+
+      <View style={styles.divider}>
+        <View style={styles.line} />
+        <Text style={styles.or}>or</Text>
+        <View style={styles.line} />
+      </View>
+
+      <Button
+        title="Explore the demo"
+        type="secondary"
+        size="large"
+        fullWidth
+        loading={demoLoading}
+        onPress={startDemo}
+        icon={<Feather name="play-circle" size={18} color={theme.colors.primary} />}
+      />
+
+      <Pressable onPress={() => navigation.navigate('SignUp')} style={styles.footer} accessibilityRole="link">
+        <Text style={styles.footerText}>
+          New here? <Text style={styles.footerLink}>Create an account</Text>
+        </Text>
+      </Pressable>
+    </AuthLayout>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-  },
-  header: {
-    alignItems: 'center',
-    paddingTop: 20,
-    paddingBottom: 20,
-  },
-  appTitle: {
-    fontWeight: '700',
-    marginBottom: 10,
-  },
-  headerTitle: {
-    fontWeight: '600',
-  },
-  innerContainer: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  formContainer: {
-    flex: 1,
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    alignItems: 'center',
-    maxWidth: 500,
-    alignSelf: 'center',
-    width: '100%',
-  },
-  forgotPasswordText: {
-    alignSelf: 'flex-end',
-    fontWeight: '500',
-  },
-  signUpPrompt: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  divider: { flexDirection: 'row', alignItems: 'center', marginVertical: 22, gap: 12 },
+  line: { flex: 1, height: 1, backgroundColor: theme.colors.border },
+  or: { fontFamily: fonts.bodyMedium, color: theme.colors.textLight, fontSize: 13 },
+  footer: { marginTop: 28, alignItems: 'center' },
+  footerText: { fontFamily: fonts.body, color: theme.colors.textSecondary, fontSize: 15 },
+  footerLink: { fontFamily: fonts.bodyBold, color: theme.colors.primary },
 });
 
-export default LoginViewRefactored; 
+export default LoginView;

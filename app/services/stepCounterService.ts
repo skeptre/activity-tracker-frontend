@@ -78,7 +78,12 @@ export const stepCounterService = {
       // First check local storage
       const localData = await stepCounterService.getLocalSteps(today);
       if (localData) return localData;
-      
+
+      // Web and some emulators have no pedometer: return an empty day instead of throwing
+      if (!(await stepCounterService.isAvailable())) {
+        return { date: today, steps: 0, calories: 0, distance: 0, duration: 0 };
+      }
+
       // If not in storage, try to get from pedometer
       const result = await Pedometer.getStepCountAsync(start, end);
       const steps = result.steps;
@@ -199,8 +204,10 @@ export const stepCounterService = {
         date.setDate(date.getDate() - i);
         const dateStr = date.toISOString().split('T')[0];
         
-        // Random step count between 5000-12000
-        const steps = Math.floor(Math.random() * 7000) + 5000;
+        // A believable fortnight: a few goal days, a lazy Sunday, and today part-finished
+        const shape = [0.66, 1.08, 0.74, 1.16, 0.52, 0.93, 1.03, 0.81, 0.69, 1.12, 0.88, 0.61, 1.05, 0.77];
+        const jitter = Math.floor(Math.random() * 600) - 300;
+        const steps = Math.max(Math.round(shape[i] * 10000) + jitter, 0);
         
         mockData[dateStr] = {
           date: dateStr,

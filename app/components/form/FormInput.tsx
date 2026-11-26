@@ -8,9 +8,10 @@ import {
   ViewStyle,
   Pressable,
   StyleProp,
-  TextStyle
+  TextStyle,
 } from 'react-native';
-import { useTheme } from '../../providers/ThemeProvider';
+import { Feather } from '@expo/vector-icons';
+import theme, { fonts } from '../../constants/theme';
 
 export interface FormInputProps extends TextInputProps {
   label?: string;
@@ -21,11 +22,10 @@ export interface FormInputProps extends TextInputProps {
   onChangeText: (text: string) => void;
   isHalfWidth?: boolean;
   labelStyle?: StyleProp<TextStyle>;
+  icon?: keyof typeof Feather.glyphMap;
 }
 
-/**
- * A reusable form input component with validation and theming
- */
+/** Dark input with an optional leading icon; the border lights up on focus. */
 const FormInput: React.FC<FormInputProps> = ({
   label,
   error,
@@ -35,110 +35,87 @@ const FormInput: React.FC<FormInputProps> = ({
   onChangeText,
   isHalfWidth,
   labelStyle,
+  icon,
+  onFocus,
+  onBlur,
   ...props
 }) => {
-  const theme = useTheme();
+  const c = theme.colors;
   const [showPassword, setShowPassword] = useState(false);
-
-  const togglePasswordVisibility = () => setShowPassword(prev => !prev);
-
-  const hasError = !!error && touched;
-
-  const inputStyles = [
-    styles.input,
-    {
-      borderColor: hasError ? theme.colors.error : theme.colors.primaryLight,
-      backgroundColor: theme.colors.backgroundLight,
-      height: theme.input.height,
-      borderRadius: theme.borderRadius.medium,
-      paddingHorizontal: theme.spacing.medium,
-      ...theme.shadow.small,
-    },
-    props.style,
-  ];
+  const [focused, setFocused] = useState(false);
+  const hasError = !!error && (touched ?? true);
 
   return (
-    <View style={[
-      styles.container, 
-      isHalfWidth && styles.halfWidth,
-      containerStyle
-    ]}>
-      {label && (
-        <Text style={[
-          styles.label,
-          { 
-            color: theme.colors.textSecondary,
-            marginBottom: theme.spacing.tiny,
-            fontSize: theme.fontSize.sm,
-          },
-          labelStyle
-        ]}>
-          {label}
-        </Text>
-      )}
-
-      <View style={styles.inputWrapper}>
+    <View style={[styles.container, isHalfWidth && styles.halfWidth, containerStyle]}>
+      {label && <Text style={[styles.label, labelStyle]}>{label}</Text>}
+      <View
+        style={[
+          styles.field,
+          props.multiline && { height: 110, alignItems: 'flex-start' },
+          focused && { borderColor: c.primary, backgroundColor: 'rgba(59,232,240,0.05)' },
+          hasError && { borderColor: c.error },
+        ]}
+      >
+        {icon && <Feather name={icon} size={18} color={focused ? c.primary : c.textLight} style={{ marginRight: 10 }} />}
         <TextInput
-          style={inputStyles}
-          placeholderTextColor={theme.colors.placeholder}
+          placeholderTextColor={c.placeholder}
           secureTextEntry={isPassword && !showPassword}
           {...props}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
           onChangeText={onChangeText}
+          style={[styles.input, props.style]}
         />
-
         {isPassword && (
           <Pressable
-            style={styles.passwordToggle}
-            onPress={togglePasswordVisibility}
-            hitSlop={{ top: 15, right: 15, bottom: 15, left: 15 }}
+            onPress={() => setShowPassword((p) => !p)}
+            hitSlop={12}
+            accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
           >
-            <Text>{showPassword ? '🙈' : '👁️'}</Text>
+            <Feather name={showPassword ? 'eye-off' : 'eye'} size={18} color={c.textLight} />
           </Pressable>
         )}
       </View>
-
-      {hasError && (
-        <Text style={[
-          styles.errorText,
-          { 
-            color: theme.colors.error,
-            fontSize: theme.fontSize.xs,
-            marginTop: theme.spacing.tiny,
-          }
-        ]}>
-          {error}
-        </Text>
-      )}
+      {hasError && <Text style={styles.errorText}>{error}</Text>}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    marginBottom: 16,
-    width: '100%',
-  },
-  halfWidth: {
-    width: '48%',
-  },
+  container: { marginBottom: 14, width: '100%' },
+  halfWidth: { width: '48%' },
   label: {
-    fontWeight: '500',
+    fontFamily: fonts.bodySemibold,
+    fontSize: 12,
+    letterSpacing: 0.6,
+    color: theme.colors.textSecondary,
+    marginBottom: 8,
   },
-  inputWrapper: {
-    position: 'relative',
+  field: {
+    height: theme.input.height,
+    borderRadius: theme.input.borderRadius,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.backgroundLight,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   input: {
+    flex: 1,
+    height: '100%',
+    fontFamily: fonts.bodyMedium,
     fontSize: 16,
-    color: '#000000',
-  },
-  passwordToggle: {
-    position: 'absolute',
-    right: 16,
-    top: 16,
-  },
-  errorText: {
-    fontWeight: '500',
-  },
+    color: theme.colors.text,
+    outlineStyle: 'none',
+  } as any,
+  errorText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: theme.colors.error, marginTop: 6 },
 });
 
-export default FormInput; 
+export default FormInput;

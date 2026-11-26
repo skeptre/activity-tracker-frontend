@@ -18,7 +18,7 @@ const activityApi = axios.create({
 });
 
 // Use a simpler approach - provide direct header instead of async operation
-activityApi.interceptors.request.use((config: RequestConfig) => {
+activityApi.interceptors.request.use((config: any) => {
     // We can't use AsyncStorage directly in interceptors because it's async
     // But we can ensure our headers are properly typed
     if (config.headers) {
@@ -124,40 +124,52 @@ export const activityService = {
     }
 };
 
-// Mock data for development
+// Mock workouts for development and the demo (times are relative to now)
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000);
 const mockActivities: Activity[] = [
     {
         id: 'activity_1',
-        title: 'Morning Exercise',
-        description: 'Daily workout routine',
-        startTime: new Date(2023, 5, 15, 8, 0),
-        endTime: new Date(2023, 5, 15, 9, 0),
+        title: 'Morning run',
+        description: '5 km easy pace along the canal',
+        startTime: hoursAgo(9),
+        endTime: hoursAgo(8.5),
         status: 'completed',
-        category: 'Health',
+        category: 'Run',
         priority: 'high',
-        createdAt: new Date(2023, 5, 14),
-        updatedAt: new Date(2023, 5, 15)
+        createdAt: hoursAgo(30),
+        updatedAt: hoursAgo(8.5)
     },
     {
         id: 'activity_2',
-        title: 'Project Planning',
-        description: 'Plan tasks for the new feature',
-        startTime: new Date(2023, 5, 15, 10, 0),
+        title: 'Lunch walk',
+        description: 'Loop around the park with the team',
+        startTime: hoursAgo(0.3),
         status: 'in_progress',
-        category: 'Work',
+        category: 'Walk',
         priority: 'medium',
-        createdAt: new Date(2023, 5, 15),
-        updatedAt: new Date(2023, 5, 15)
+        createdAt: hoursAgo(5),
+        updatedAt: hoursAgo(0.3)
     },
     {
         id: 'activity_3',
-        title: 'Read Book',
-        description: 'Continue reading "Atomic Habits"',
-        startTime: new Date(2023, 5, 16, 20, 0),
+        title: 'Upper body strength',
+        description: 'Push-ups, pull-ups and dips, 4 rounds',
+        startTime: hoursAgo(-3),
         status: 'pending',
-        category: 'Personal',
+        category: 'Strength',
+        priority: 'high',
+        createdAt: hoursAgo(20),
+        updatedAt: hoursAgo(20)
+    },
+    {
+        id: 'activity_4',
+        title: 'Evening stretch',
+        description: '15 minutes of mobility work',
+        startTime: hoursAgo(-6),
+        status: 'pending',
+        category: 'Mobility',
         priority: 'low',
-        createdAt: new Date(2023, 5, 14),
-        updatedAt: new Date(2023, 5, 14)
+        createdAt: hoursAgo(20),
+        updatedAt: hoursAgo(20)
     }
-]; 
+];

@@ -1,45 +1,20 @@
 import React from 'react';
 import { View, Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
-import { useTheme } from '../../providers/ThemeProvider';
+import { Feather } from '@expo/vector-icons';
+import theme, { fonts } from '../../constants/theme';
 
 interface ErrorMessageProps {
   message: string | null;
   style?: StyleProp<ViewStyle>;
 }
 
-/**
- * A reusable error message component for displaying validation or server errors
- */
+/** Inline banner for server or validation errors. */
 const ErrorMessage: React.FC<ErrorMessageProps> = ({ message, style }) => {
-  const theme = useTheme();
-
   if (!message) return null;
-
   return (
-    <View 
-      style={[
-        styles.container, 
-        { 
-          backgroundColor: theme.colors.errorLight,
-          borderColor: theme.colors.errorBorder,
-          borderRadius: theme.borderRadius.medium,
-          padding: theme.spacing.medium,
-          marginBottom: theme.spacing.large,
-        },
-        style
-      ]}
-    >
-      <Text 
-        style={[
-          styles.text,
-          { 
-            color: theme.colors.error,
-            fontSize: theme.fontSize.xs,
-          }
-        ]}
-      >
-        {message}
-      </Text>
+    <View style={[styles.container, style]} accessibilityRole="alert">
+      <Feather name="alert-circle" size={16} color={theme.colors.error} />
+      <Text style={styles.text}>{message}</Text>
     </View>
   );
 };
@@ -47,11 +22,17 @@ const ErrorMessage: React.FC<ErrorMessageProps> = ({ message, style }) => {
 const styles = StyleSheet.create({
   container: {
     width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     borderWidth: 1,
+    borderColor: theme.colors.errorBorder,
+    backgroundColor: theme.colors.errorLight,
+    borderRadius: theme.borderRadius.medium,
+    padding: 14,
+    marginBottom: 18,
   },
-  text: {
-    fontWeight: '500',
-  },
+  text: { flex: 1, fontFamily: fonts.bodyMedium, fontSize: 13, color: theme.colors.error },
 });
 
-export default ErrorMessage; 
+export default ErrorMessage;

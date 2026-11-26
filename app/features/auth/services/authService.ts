@@ -38,6 +38,10 @@ export const authService = {
     async logout(): Promise<void> {
         const token = await AsyncStorage.getItem('session_token');
         if (!token) return;
+        if (token === 'demo-session') {
+            await AsyncStorage.removeItem('session_token');
+            return;
+        }
         try {
             await authApi.post('/users/logout', {}, {
                 headers: { 'X-Authorization': token },

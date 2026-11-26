@@ -1,33 +1,69 @@
-Activity Tracker, user-friendly frontend application designed to help you monitor your daily steps, set fitness goals, and visualize your progress over time. Built with modern technologies, it provides a seamless experience across multiple platforms.
+# Activity Tracker
 
-🛠️ Technologies Used
-Framework: React Native
+A cross-platform step tracker for iOS, Android and the web. Count your steps, close three activity rings, plan workouts and see where you rank against friends.
 
-Platform: Expo
+Built with **React Native, Expo and TypeScript**. It began as a Year 2 team project at Manchester Metropolitan University, and the frontend was redesigned in 2026.
 
-Routing: Expo Router
+<p>
+  <img src="docs/screenshots/today.jpg" width="200" alt="Today screen with activity rings" />
+  <img src="docs/screenshots/workouts.jpg" width="200" alt="Workouts screen with a live timer" />
+  <img src="docs/screenshots/leaderboard.jpg" width="200" alt="Leaderboard podium" />
+  <img src="docs/screenshots/profile.jpg" width="200" alt="Profile screen" />
+</p>
 
-Linting & Formatting: ESLint & Prettier
+## Try it in 10 seconds
 
-🚀 Getting Started
-Follow these instructions to get a copy of the project up and running on your local machine for development and testing purposes.
+On the sign-in screen, tap **Explore the demo**. It signs you in as a local demo user, with no backend or account needed. The week is filled with realistic sample data, so every screen has something to show.
 
-Prerequisites
-Node.js (LTS version recommended)
+## Features
 
-Git
+- **Live step counting:** reads the phone's pedometer through `expo-sensors` on iOS and Android, stores each day locally, and derives distance, active minutes and calories.
+- **Three activity rings:** steps, active minutes and distance, drawn in SVG with gradient strokes, a glow and an intro animation.
+- **Weekly chart:** seven-day bars against a dashed 10k goal line. Goal days light up lime and today glows cyan.
+- **Workouts:** plan a workout (type and intensity), start it, follow a live timer, and finish it into your history.
+- **Leaderboard:** a podium for the top three and progress bars for everyone else, with you highlighted.
+- **Accounts:** sign-up and sign-in against the team's Express API, with form validation via `react-hook-form`.
+- **Demo mode:** a one-tap demo account. On devices without a step sensor, such as the web, it falls back to realistic demo data.
 
-Expo Go app on your mobile device (iOS or Android) or a configured emulator/simulator.
+## What changed in the 2026 redesign
 
-Installation
-Clone the repository
-cd activity-tracker
-Install the dependencies:
-npm install
-Start the development server:
-npx expo start
-Run the application:
-Scan the QR code from the terminal using the Expo Go app on your phone.
-Or, press a to open it in an Android emulator, or i to open it in an iOS simulator.
+| Before | After |
+| --- | --- |
+| Light theme, green buttons, system fonts | Dark "night track" design system: neon cyan, lime and violet; Unbounded display type and Instrument Sans body |
+| Single stack with a decorative nav bar | Floating pill tab bar (Today, Workouts, Ranks, Profile) and a modal for creating workouts |
+| One progress circle | Three animated activity rings, a weekly chart and bento stat tiles |
+| Leaderboard showed only the current user | Podium and full list, with simulated friends until the social API exists |
+| Pedometer errors on the web | Sensor check plus graceful fallback to demo data |
+| Generic task-style "activities" | Fitness workouts with type, intensity, live timer and history |
 
+Every token (colours, type, radius, shadows) lives in `app/constants/theme.ts`. The reusable UI kit is in `app/components/ui/`.
 
+## Run it locally
+
+```bash
+yarn install
+yarn start          # Expo dev server: scan the QR code with Expo Go
+yarn web            # run in the browser
+npx expo export --platform web   # static web build in dist/
+```
+
+To use the real backend, run [activity-tracker-backend](https://github.com/LG-04/activity-tracker-backend) (Express and SQLite) and set `EXPO_PUBLIC_API_URL` in `.env`.
+
+## Architecture
+
+```
+app/
+  components/ui/        Design-system primitives: Screen, Card, ActivityRings, WeekBars, TabBar
+  constants/theme.ts    Design tokens
+  features/
+    auth/               Views, view model (MobX), services, form validation
+    home/               Today, Workouts, Leaderboard, Profile views and view model
+  providers/            StepCounterProvider (pedometer subscription and app-state handling)
+  services/             Step counting, users and rankings, workouts, API
+```
+
+Views stay thin. State lives in MobX view models and React context, and services wrap the pedometer, AsyncStorage and the REST API.
+
+## Credits
+
+Originally built by a student team for the Year 2 Thematic Project at Manchester Metropolitan University. The original history is preserved on the `master` branch, and the backend lives in its own repository. The 2026 redesign is on the `redesign-2026` branch.

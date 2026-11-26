@@ -1,166 +1,144 @@
 import React, { useState } from 'react';
-import { View, TextInput, TouchableOpacity, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
 import { observer } from 'mobx-react-lite';
+import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { homeViewModel } from '../viewModels/HomeViewModel';
 import { Activity } from '../models/Activity';
+import FormInput from '../../../components/form/FormInput';
+import Button from '../../../components/Button';
+import { Screen, Display, Label, Body, hexA } from '../../../components/ui/primitives';
+import { CATEGORY_ICON, INTENSITY } from './ActivityTrackerView';
+import theme from '../../../constants/theme';
+
+const c = theme.colors;
+const CATEGORIES = Object.keys(CATEGORY_ICON);
 
 const CreateActivityView = observer(({ navigation }: any) => {
-    const [title, setTitle] = useState('');
-    const [description, setDescription] = useState('');
-    const [category, setCategory] = useState('');
-    const [priority, setPriority] = useState<Activity['priority']>('medium');
-    const [startTime, setStartTime] = useState(new Date());
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [category, setCategory] = useState('Run');
+  const [priority, setPriority] = useState<Activity['priority']>('medium');
+  const [error, setError] = useState<string | undefined>();
 
-    const handleCreate = async () => {
-        if (!title.trim()) {
-            // TODO: Show error message
-            return;
-        }
+  const handleCreate = async () => {
+    if (!title.trim()) {
+      setError('Give your workout a name');
+      return;
+    }
+    await homeViewModel.createActivity({
+      title: title.trim(),
+      description: description.trim(),
+      category,
+      priority,
+      startTime: new Date(),
+      status: 'pending',
+    });
+    navigation.goBack();
+  };
 
-        const newActivity: Omit<Activity, 'id' | 'createdAt' | 'updatedAt'> = {
-            title: title.trim(),
-            description: description.trim(),
-            category: category.trim(),
-            priority,
-            startTime,
-            status: 'pending'
-        };
+  return (
+    <Screen>
+      <View style={styles.header}>
+        <Display size={26}>New workout</Display>
+        <Pressable onPress={() => navigation.goBack()} style={styles.close} accessibilityLabel="Close">
+          <Feather name="x" size={20} color={c.text} />
+        </Pressable>
+      </View>
 
-        await homeViewModel.createActivity(newActivity);
-        navigation.goBack();
-    };
+      <FormInput
+        label="Name"
+        placeholder="e.g. Evening 5k"
+        value={title}
+        onChangeText={(t) => {
+          setTitle(t);
+          setError(undefined);
+        }}
+        error={error}
+      />
 
-    return (
-        <ScrollView style={styles.container}>
-            <View style={styles.form}>
-                <Text style={styles.label}>Title</Text>
-                <TextInput
-                    style={styles.input}
-                    value={title}
-                    onChangeText={setTitle}
-                    placeholder="Enter activity title"
-                />
+      <Label style={styles.label}>Type</Label>
+      <View style={styles.wrap}>
+        {CATEGORIES.map((cat) => {
+          const on = cat === category;
+          return (
+            <Pressable
+              key={cat}
+              onPress={() => setCategory(cat)}
+              style={[styles.option, on && { borderColor: c.primary, backgroundColor: hexA(c.primary, 0.1) }]}
+            >
+              <MaterialCommunityIcons name={CATEGORY_ICON[cat]} size={18} color={on ? c.primary : c.textSecondary} />
+              <Body size={14} weight="semibold" color={on ? c.primary : c.textSecondary}>
+                {cat}
+              </Body>
+            </Pressable>
+          );
+        })}
+      </View>
 
-                <Text style={styles.label}>Description</Text>
-                <TextInput
-                    style={[styles.input, styles.textArea]}
-                    value={description}
-                    onChangeText={setDescription}
-                    placeholder="Enter activity description"
-                    multiline
-                    numberOfLines={4}
-                />
+      <Label style={styles.label}>Intensity</Label>
+      <View style={styles.wrap}>
+        {(['low', 'medium', 'high'] as const).map((p) => {
+          const it = INTENSITY[p];
+          const on = p === priority;
+          return (
+            <Pressable
+              key={p}
+              onPress={() => setPriority(p)}
+              style={[styles.option, { flex: 1, justifyContent: 'center' }, on && { borderColor: it.color, backgroundColor: hexA(it.color, 0.12) }]}
+            >
+              <Body size={14} weight="semibold" color={on ? it.color : c.textSecondary}>
+                {it.label}
+              </Body>
+            </Pressable>
+          );
+        })}
+      </View>
 
-                <Text style={styles.label}>Category</Text>
-                <TextInput
-                    style={styles.input}
-                    value={category}
-                    onChangeText={setCategory}
-                    placeholder="Enter category"
-                />
+      <FormInput
+        label="Notes"
+        placeholder="Distance, sets, route…"
+        value={description}
+        onChangeText={setDescription}
+        multiline
+        style={{ paddingTop: 16 }}
+        containerStyle={{ marginTop: 18 }}
+      />
 
-                <Text style={styles.label}>Priority</Text>
-                <View style={styles.priorityContainer}>
-                    {(['low', 'medium', 'high'] as const).map((p) => (
-                        <TouchableOpacity
-                            key={p}
-                            style={[
-                                styles.priorityButton,
-                                priority === p && styles.priorityButtonActive
-                            ]}
-                            onPress={() => setPriority(p)}
-                        >
-                            <Text style={[
-                                styles.priorityButtonText,
-                                priority === p && styles.priorityButtonTextActive
-                            ]}>
-                                {p.charAt(0).toUpperCase() + p.slice(1)}
-                            </Text>
-                        </TouchableOpacity>
-                    ))}
-                </View>
-
-                <TouchableOpacity
-                    style={styles.createButton}
-                    onPress={handleCreate}
-                    disabled={homeViewModel.isLoading}
-                >
-                    <Text style={styles.createButtonText}>
-                        {homeViewModel.isLoading ? 'Creating...' : 'Create Activity'}
-                    </Text>
-                </TouchableOpacity>
-            </View>
-        </ScrollView>
-    );
+      <Button
+        title={homeViewModel.isLoading ? 'Saving…' : 'Add to plan'}
+        onPress={handleCreate}
+        disabled={homeViewModel.isLoading}
+        fullWidth
+        size="large"
+        style={{ marginTop: 12 }}
+      />
+    </Screen>
+  );
 });
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#fff',
-    },
-    form: {
-        padding: 20,
-    },
-    label: {
-        fontSize: 16,
-        fontWeight: '600',
-        marginBottom: 8,
-        color: '#333',
-    },
-    input: {
-        height: 50,
-        borderWidth: 1,
-        borderColor: '#ddd',
-        borderRadius: 8,
-        marginBottom: 20,
-        paddingHorizontal: 15,
-        fontSize: 16,
-    },
-    textArea: {
-        height: 100,
-        textAlignVertical: 'top',
-        paddingTop: 15,
-    },
-    priorityContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginBottom: 20,
-    },
-    priorityButton: {
-        flex: 1,
-        height: 40,
-        borderWidth: 1,
-        borderColor: '#ddd',
-        borderRadius: 8,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginHorizontal: 5,
-    },
-    priorityButtonActive: {
-        backgroundColor: '#007AFF',
-        borderColor: '#007AFF',
-    },
-    priorityButtonText: {
-        fontSize: 14,
-        color: '#333',
-    },
-    priorityButtonTextActive: {
-        color: '#fff',
-    },
-    createButton: {
-        backgroundColor: '#007AFF',
-        height: 50,
-        borderRadius: 8,
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginTop: 20,
-    },
-    createButtonText: {
-        color: 'white',
-        fontSize: 16,
-        fontWeight: '600',
-    },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 },
+  close: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  label: { marginTop: 8, marginBottom: 10 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    height: 44,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.backgroundLight,
+  },
 });
 
-export default CreateActivityView; 
+export default CreateActivityView;

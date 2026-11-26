@@ -1,14 +1,16 @@
 import React from 'react';
 import {
-  TouchableOpacity,
+  Pressable,
   Text,
   StyleSheet,
   ActivityIndicator,
   StyleProp,
   ViewStyle,
   TextStyle,
+  View,
 } from 'react-native';
-import { useTheme } from '../providers/ThemeProvider';
+import { LinearGradient } from 'expo-linear-gradient';
+import theme, { fonts } from '../constants/theme';
 
 export interface ButtonProps {
   title: string;
@@ -18,13 +20,14 @@ export interface ButtonProps {
   disabled?: boolean;
   loading?: boolean;
   fullWidth?: boolean;
+  icon?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
 }
 
-/**
- * A reusable button component with different variants
- */
+const HEIGHT = { small: 40, medium: 50, large: 58 };
+
+/** Pill button. Primary is a glowing cyan gradient; the rest are glass. */
 const Button: React.FC<ButtonProps> = ({
   title,
   onPress,
@@ -33,122 +36,73 @@ const Button: React.FC<ButtonProps> = ({
   disabled = false,
   loading = false,
   fullWidth = false,
+  icon,
   style,
   textStyle,
 }) => {
-  const theme = useTheme();
+  const c = theme.colors;
+  const isPrimary = type === 'primary';
+  const textColor = isPrimary ? c.onAccent : type === 'danger' ? c.error : type === 'secondary' ? c.primary : c.text;
 
-  // Get button styles based on type
-  const getButtonStyles = () => {
-    const baseStyle: ViewStyle = {
-      borderRadius: theme.borderRadius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-    };
-
-    // Size variations
-    const sizeStyles: Record<string, ViewStyle> = {
-      small: {
-        height: 40,
-        paddingHorizontal: theme.spacing.medium,
-      },
-      medium: {
-        height: 48,
-        paddingHorizontal: theme.spacing.large,
-      },
-      large: {
-        height: 56,
-        paddingHorizontal: theme.spacing.xlarge,
-      },
-    };
-
-    // Type variations
-    const typeStyles: Record<string, ViewStyle> = {
-      primary: {
-        backgroundColor: theme.colors.primary,
-        ...theme.shadow.button,
-      },
-      secondary: {
-        backgroundColor: theme.colors.backgroundLight,
-        borderWidth: 1,
-        borderColor: theme.colors.primary,
-      },
-      outline: {
-        backgroundColor: 'transparent',
-        borderWidth: 1,
-        borderColor: theme.colors.border,
-      },
-      danger: {
-        backgroundColor: theme.colors.error,
-      },
-    };
-
-    // Disabled state
-    const disabledStyle: ViewStyle = {
-      opacity: 0.6,
-    };
-
-    // Full width
-    const widthStyle: ViewStyle = fullWidth ? { width: '100%' } : {};
-
-    return [
-      baseStyle,
-      sizeStyles[size],
-      typeStyles[type],
-      disabled && disabledStyle,
-      widthStyle,
-    ];
-  };
-
-  // Get text styles based on type
-  const getTextStyles = () => {
-    const baseTextStyle: TextStyle = {
-      fontWeight: '600',
-      fontSize: theme.fontSize.md,
-    };
-
-    // Type text variations
-    const typeTextStyles: Record<string, TextStyle> = {
-      primary: {
-        color: '#ffffff',
-      },
-      secondary: {
-        color: theme.colors.primary,
-      },
-      outline: {
-        color: theme.colors.text,
-      },
-      danger: {
-        color: '#ffffff',
-      },
-    };
-
-    return [baseTextStyle, typeTextStyles[type]];
-  };
+  const inner = (
+    <View style={styles.row}>
+      {loading ? (
+        <ActivityIndicator color={textColor} size="small" />
+      ) : (
+        <>
+          {icon}
+          <Text style={[styles.text, { color: textColor }, textStyle]}>{title}</Text>
+        </>
+      )}
+    </View>
+  );
 
   return (
-    <TouchableOpacity
-      style={[getButtonStyles(), style]}
+    <Pressable
       onPress={onPress}
       disabled={disabled || loading}
-      activeOpacity={0.8}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.base,
+        { height: HEIGHT[size] },
+        fullWidth && { width: '100%' },
+        !isPrimary && styles.glass,
+        type === 'secondary' && { borderColor: 'rgba(59,232,240,0.35)' },
+        type === 'danger' && { borderColor: 'rgba(255,107,107,0.35)' },
+        isPrimary && theme.shadow.button,
+        (disabled || loading) && { opacity: 0.6 },
+        pressed && { transform: [{ scale: 0.98 }] },
+        style,
+      ]}
     >
-      {loading ? (
-        <ActivityIndicator
-          color={type === 'primary' || type === 'danger' ? '#ffffff' : theme.colors.primary}
-          size="small"
+      {isPrimary ? (
+        <LinearGradient
+          colors={[c.primaryLight, c.primary, c.primaryDark]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[StyleSheet.absoluteFill, { borderRadius: 999 }]}
         />
-      ) : (
-        <Text style={[styles.text, getTextStyles(), textStyle]}>{title}</Text>
-      )}
-    </TouchableOpacity>
+      ) : null}
+      {inner}
+    </Pressable>
   );
 };
 
 const styles = StyleSheet.create({
-  text: {
-    textAlign: 'center',
+  base: {
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    overflow: 'visible',
   },
+  glass: {
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  text: { fontFamily: fonts.bodyBold, fontSize: 16, letterSpacing: 0.2, textAlign: 'center' },
 });
 
-export default Button; 
+export default Button;

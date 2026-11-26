@@ -1,317 +1,235 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, StyleSheet, Pressable, Animated, Easing } from 'react-native';
 import { observer } from 'mobx-react-lite';
+import { useNavigation } from '@react-navigation/native';
+import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { homeViewModel } from '../viewModels/HomeViewModel';
 import { Activity } from '../models/Activity';
+import Button from '../../../components/Button';
+import { Screen, Card, Display, Body, Label, Chip, SectionHeader, hexA } from '../../../components/ui/primitives';
+import theme from '../../../constants/theme';
 
-type ActivityTimerProps = {
-  activity: Activity;
-  onStop: () => void;
+const c = theme.colors;
+
+export const CATEGORY_ICON: Record<string, keyof typeof MaterialCommunityIcons.glyphMap> = {
+  Run: 'run-fast',
+  Walk: 'walk',
+  Strength: 'dumbbell',
+  Mobility: 'yoga',
+  Cycle: 'bike',
+};
+export const INTENSITY: Record<Activity['priority'], { label: string; color: string }> = {
+  low: { label: 'Easy', color: c.violet },
+  medium: { label: 'Moderate', color: c.lime },
+  high: { label: 'Hard', color: c.coral },
 };
 
-const ActivityTimer: React.FC<ActivityTimerProps> = ({ activity, onStop }) => {
-  const [elapsedTime, setElapsedTime] = useState<number>(0);
+const fmt = (s: number) => {
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const mm = `${m}`.padStart(2, '0');
+  const ss = `${sec}`.padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+};
 
+const useElapsed = (start?: Date) => {
+  const calc = () => (start ? Math.max(Math.floor((Date.now() - new Date(start).getTime()) / 1000), 0) : 0);
+  const [s, setS] = useState(calc);
   useEffect(() => {
-    // Calculate initial elapsed time if activity is in progress
-    if (activity.status === 'in_progress' && activity.startTime) {
-      const startTime = new Date(activity.startTime).getTime();
-      const initialElapsed = Math.floor((Date.now() - startTime) / 1000);
-      setElapsedTime(initialElapsed);
-    }
+    const id = setInterval(() => setS(calc()), 1000);
+    return () => clearInterval(id);
+  }, [start]);
+  return s;
+};
 
-    // Set up timer
-    const timer = setInterval(() => {
-      if (activity.status === 'in_progress') {
-        setElapsedTime(prev => prev + 1);
-      }
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [activity]);
-
-  // Format seconds to HH:MM:SS
-  const formatTime = (seconds: number): string => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
-
+const PulseDot: React.FC<{ color: string }> = ({ color }) => {
+  const v = React.useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.loop(
+      Animated.timing(v, { toValue: 1, duration: 1400, easing: Easing.out(Easing.quad), useNativeDriver: true })
+    ).start();
+  }, []);
   return (
-    <View style={styles.timerContainer}>
-      <Text style={styles.timerText}>{formatTime(elapsedTime)}</Text>
-      <TouchableOpacity 
-        style={styles.stopButton} 
-        onPress={onStop}
-      >
-        <Text style={styles.stopButtonText}>Stop</Text>
-      </TouchableOpacity>
+    <View style={{ width: 10, height: 10 }}>
+      <Animated.View
+        style={[
+          styles.pulse,
+          { backgroundColor: color, opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] }) },
+          { transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 2.6] }) }] },
+        ]}
+      />
+      <View style={[styles.pulse, { backgroundColor: color }]} />
     </View>
   );
 };
 
+const LiveCard: React.FC<{ activity: Activity }> = ({ activity }) => {
+  const elapsed = useElapsed(activity.startTime);
+  return (
+    <Card accent={c.lime} style={{ marginBottom: 12 }}>
+      <View style={styles.liveTop}>
+        <PulseDot color={c.lime} />
+        <Label color={c.lime} style={{ marginLeft: 8 }}>
+          Live now
+        </Label>
+      </View>
+      <Body size={17} weight="semibold" color={c.text} style={{ marginTop: 12 }}>
+        {activity.title}
+      </Body>
+      <Display size={48} color={c.lime} style={{ marginTop: 6, letterSpacing: -1 }}>
+        {fmt(elapsed)}
+      </Display>
+      <Button
+        title="Finish workout"
+        type="outline"
+        onPress={() => homeViewModel.stopActivity(activity.id)}
+        icon={<Feather name="square" size={14} color={c.text} />}
+        style={{ marginTop: 16, alignSelf: 'flex-start' }}
+      />
+    </Card>
+  );
+};
+
+const WorkoutRow: React.FC<{ activity: Activity; action?: React.ReactNode; meta?: string }> = ({
+  activity,
+  action,
+  meta,
+}) => {
+  const it = INTENSITY[activity.priority];
+  return (
+    <Card style={styles.row}>
+      <View style={[styles.icon, { backgroundColor: hexA(it.color, 0.14) }]}>
+        <MaterialCommunityIcons name={CATEGORY_ICON[activity.category] ?? 'lightning-bolt'} size={22} color={it.color} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Body weight="semibold" color={c.text}>
+          {activity.title}
+        </Body>
+        <View style={styles.metaRow}>
+          <Chip text={it.label} color={it.color} />
+          {!!meta && (
+            <Body size={12} color={c.textLight}>
+              {meta}
+            </Body>
+          )}
+        </View>
+      </View>
+      {action}
+    </Card>
+  );
+};
+
 const ActivityTrackerView = observer(() => {
-  const { activities, isLoading, error } = homeViewModel;
+  const navigation = useNavigation<any>();
+  const { activities, isLoading } = homeViewModel;
 
   useEffect(() => {
     homeViewModel.fetchActivities();
   }, []);
 
-  const handleStartActivity = async (id: string) => {
-    try {
-      await homeViewModel.startActivity(id);
-    } catch (error) {
-      Alert.alert('Error', 'Failed to start activity');
-    }
-  };
-
-  const handleStopActivity = async (id: string) => {
-    try {
-      await homeViewModel.stopActivity(id);
-    } catch (error) {
-      Alert.alert('Error', 'Failed to stop activity');
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <View style={styles.container}>
-        <Text>Loading...</Text>
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>{error}</Text>
-      </View>
-    );
-  }
-
-  // Group activities by status
-  const pendingActivities = activities.filter(activity => activity.status === 'pending');
-  const inProgressActivities = activities.filter(activity => activity.status === 'in_progress');
-  const completedActivities = activities.filter(activity => activity.status === 'completed');
-
-  const getPriorityStyle = (priority: string) => {
-    switch (priority) {
-      case 'high':
-        return styles.priorityHigh;
-      case 'medium':
-        return styles.priorityMedium;
-      case 'low':
-        return styles.priorityLow;
-      default:
-        return {};
-    }
-  };
+  const live = activities.filter((a) => a.status === 'in_progress');
+  const next = activities.filter((a) => a.status === 'pending');
+  const done = activities.filter((a) => a.status === 'completed');
+  const totalMin = done.reduce(
+    (m, a) => m + (a.endTime ? (new Date(a.endTime).getTime() - new Date(a.startTime).getTime()) / 60000 : 0),
+    0
+  );
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>In Progress</Text>
-        {inProgressActivities.length === 0 ? (
-          <Text style={styles.emptyText}>No activities in progress</Text>
-        ) : (
-          inProgressActivities.map(activity => (
-            <View key={activity.id} style={styles.activityCard}>
-              <View style={styles.activityHeader}>
-                <Text style={styles.activityTitle}>{activity.title}</Text>
-                <Text style={[styles.priorityBadge, getPriorityStyle(activity.priority)]}>
-                  {activity.priority}
-                </Text>
-              </View>
-              {activity.description && (
-                <Text style={styles.activityDescription}>{activity.description}</Text>
-              )}
-              <ActivityTimer 
-                activity={activity} 
-                onStop={() => handleStopActivity(activity.id)} 
-              />
-            </View>
-          ))
-        )}
+    <Screen glow={c.lime}>
+      <View style={styles.header}>
+        <View>
+          <Label>{done.length} done · {Math.round(totalMin)} active min</Label>
+          <Display size={30} style={{ marginTop: 6 }}>
+            Workouts
+          </Display>
+        </View>
+        <Pressable
+          onPress={() => navigation.navigate('CreateActivity')}
+          style={styles.add}
+          accessibilityLabel="Add workout"
+        >
+          <Feather name="plus" size={22} color={c.onAccent} />
+        </Pressable>
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Pending</Text>
-        {pendingActivities.length === 0 ? (
-          <Text style={styles.emptyText}>No pending activities</Text>
-        ) : (
-          pendingActivities.map(activity => (
-            <View key={activity.id} style={styles.activityCard}>
-              <View style={styles.activityHeader}>
-                <Text style={styles.activityTitle}>{activity.title}</Text>
-                <Text style={[styles.priorityBadge, getPriorityStyle(activity.priority)]}>
-                  {activity.priority}
-                </Text>
-              </View>
-              {activity.description && (
-                <Text style={styles.activityDescription}>{activity.description}</Text>
-              )}
-              <TouchableOpacity 
-                style={styles.startButton} 
-                onPress={() => handleStartActivity(activity.id)}
+      {live.map((a) => (
+        <LiveCard key={a.id} activity={a} />
+      ))}
+
+      <SectionHeader title="Up next" />
+      {next.length === 0 && !isLoading ? (
+        <Body color={c.textLight}>Nothing planned. Tap + to add a workout.</Body>
+      ) : (
+        next.map((a) => (
+          <WorkoutRow
+            key={a.id}
+            activity={a}
+            meta={a.description}
+            action={
+              <Pressable
+                onPress={() => homeViewModel.startActivity(a.id)}
+                style={styles.play}
+                accessibilityLabel={`Start ${a.title}`}
               >
-                <Text style={styles.startButtonText}>Start</Text>
-              </TouchableOpacity>
-            </View>
-          ))
-        )}
-      </View>
+                <Feather name="play" size={16} color={c.primary} />
+              </Pressable>
+            }
+          />
+        ))
+      )}
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Completed</Text>
-        {completedActivities.length === 0 ? (
-          <Text style={styles.emptyText}>No completed activities</Text>
-        ) : (
-          completedActivities.map(activity => (
-            <View key={activity.id} style={styles.activityCard}>
-              <View style={styles.activityHeader}>
-                <Text style={styles.activityTitle}>{activity.title}</Text>
-                <Text style={[styles.priorityBadge, getPriorityStyle(activity.priority)]}>
-                  {activity.priority}
-                </Text>
-              </View>
-              {activity.description && (
-                <Text style={styles.activityDescription}>{activity.description}</Text>
-              )}
-              <View style={styles.completedInfo}>
-                <Text style={styles.completedText}>
-                  {activity.startTime && activity.endTime ? 
-                    `Duration: ${Math.floor((new Date(activity.endTime).getTime() - new Date(activity.startTime).getTime()) / 60000)} min` : 
-                    'Completed'}
-                </Text>
-              </View>
-            </View>
-          ))
-        )}
-      </View>
-    </ScrollView>
+      <SectionHeader title="Done" />
+      {done.length === 0 ? (
+        <Body color={c.textLight}>Finished workouts land here.</Body>
+      ) : (
+        done.map((a) => {
+          const mins = a.endTime
+            ? Math.round((new Date(a.endTime).getTime() - new Date(a.startTime).getTime()) / 60000)
+            : 0;
+          return (
+            <WorkoutRow
+              key={a.id}
+              activity={a}
+              meta={`${mins} min`}
+              action={<Feather name="check-circle" size={20} color={c.lime} />}
+            />
+          );
+        })
+      )}
+    </Screen>
   );
 });
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f8f9fa',
-  },
-  section: {
-    marginBottom: 20,
-    padding: 15,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 15,
-    color: '#212529',
-  },
-  activityCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 8,
-    padding: 15,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  activityHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 22 },
+  add: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: c.primary,
     alignItems: 'center',
-    marginBottom: 8,
+    justifyContent: 'center',
+    shadowColor: c.primary,
+    shadowOpacity: 0.6,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 0 },
   },
-  activityTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#212529',
-    flex: 1,
-  },
-  activityDescription: {
-    fontSize: 14,
-    color: '#6c757d',
-    marginBottom: 12,
-  },
-  priorityBadge: {
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 4,
-    fontSize: 12,
-    fontWeight: '500',
-    overflow: 'hidden',
-  },
-  priorityHigh: {
-    backgroundColor: '#f8d7da',
-    color: '#721c24',
-  },
-  priorityMedium: {
-    backgroundColor: '#fff3cd',
-    color: '#856404',
-  },
-  priorityLow: {
-    backgroundColor: '#d1ecf1',
-    color: '#0c5460',
-  },
-  timerContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  liveTop: { flexDirection: 'row', alignItems: 'center' },
+  pulse: { position: 'absolute', width: 10, height: 10, borderRadius: 5 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 10, padding: 14 },
+  icon: { width: 46, height: 46, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' },
+  play: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(59,232,240,0.4)',
     alignItems: 'center',
-    marginTop: 8,
-  },
-  timerText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#212529',
-  },
-  startButton: {
-    backgroundColor: '#28a745',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 4,
-    alignSelf: 'flex-start',
-    marginTop: 8,
-  },
-  startButtonText: {
-    color: '#ffffff',
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  stopButton: {
-    backgroundColor: '#dc3545',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 4,
-  },
-  stopButtonText: {
-    color: '#ffffff',
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  completedInfo: {
-    marginTop: 8,
-  },
-  completedText: {
-    fontSize: 14,
-    color: '#28a745',
-    fontWeight: '500',
-  },
-  emptyText: {
-    fontSize: 14,
-    color: '#6c757d',
-    fontStyle: 'italic',
-    textAlign: 'center',
-    marginTop: 10,
-  },
-  errorText: {
-    color: '#dc3545',
-    fontSize: 16,
-    textAlign: 'center',
-    marginTop: 20,
+    justifyContent: 'center',
   },
 });
 
-export default ActivityTrackerView; 
+export default ActivityTrackerView;
