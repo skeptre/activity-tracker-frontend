@@ -1,0 +1,10 @@
+{
+  // Static web build of the Expo app, served by Cloudflare Workers (assets only)
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "activity-tracker",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

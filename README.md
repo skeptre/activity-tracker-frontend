@@ -47,6 +47,8 @@ yarn web            # run in the browser
 npx expo export --platform web   # static web build in dist/
 ```
 
+The web build is deployed to Cloudflare Workers (static assets, see `wrangler.jsonc`) by Workers Builds on every push to this branch.
+
 To use the real backend, run [activity-tracker-backend](https://github.com/LG-04/activity-tracker-backend) (Express and SQLite) and set `EXPO_PUBLIC_API_URL` in `.env`.
 
 ## Architecture
