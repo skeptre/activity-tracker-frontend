@@ -44,7 +44,7 @@ Every token (colours, type, radius, shadows) lives in `app/constants/theme.ts`. 
 
 ```bash
 yarn install
-yarn start          # Expo dev server: scan the QR code with Expo Go
+yarn start          # Expo dev server: scan the QR code with Expo Go (the project is on Expo SDK 54)
 yarn web            # run in the browser
 npx expo export --platform web   # static web build in dist/
 ```
