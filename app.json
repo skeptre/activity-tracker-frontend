@@ -33,7 +33,8 @@
         {
           "motionPermission": "Activity Tracker counts your steps to fill your daily rings."
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "scheme": "myapp",
     "slug": "frontend-app",
