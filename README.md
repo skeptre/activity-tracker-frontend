@@ -49,6 +49,8 @@ yarn web            # run in the browser
 npx expo export --platform web   # static web build in dist/
 ```
 
+There are no `android/` or `ios/` folders in the repo. Expo generates them from `app.json` when you make a native build (`npx expo prebuild`, `npx expo run:android` or an EAS build), so they always match the Expo version.
+
 The web build is deployed to Cloudflare Workers (static assets, see `wrangler.jsonc`) by Workers Builds on every push to `master`.
 
 To use the real backend, run [activity-tracker-backend](https://github.com/LG-04/activity-tracker-backend) (Express and SQLite), copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL`.
