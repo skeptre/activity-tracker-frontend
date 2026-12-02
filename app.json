@@ -7,9 +7,6 @@
       },
       "package": "com.anonymous.frontendapp"
     },
-    "experiments": {
-      "typedRoutes": true
-    },
     "icon": "./app/assets/appIcons/1024.png",
     "ios": {
       "supportsTablet": true,
