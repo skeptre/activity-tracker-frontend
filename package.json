@@ -13,7 +13,6 @@
     "clean:android": "cd android && ./gradlew clean && cd ..",
     "clean:ios": "cd ios && rm -rf Pods Podfile.lock build && pod install && cd ..",
     "start:clear": "expo start --clear",
-    "preinstall": "rm -f package-lock.json",
     "test": "jest",
     "typecheck": "tsc --noEmit"
   },
