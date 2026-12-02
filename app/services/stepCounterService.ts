@@ -26,12 +26,41 @@ export const stepCounterService = {
     }
   },
 
+  /**
+   * Whether the app may read the step sensor, asking the user if it has not
+   * asked before. iOS calls this Motion & Fitness; Android 10 and later call it
+   * physical activity. Without it the sensor reports nothing.
+   */
+  ensurePermission: async (): Promise<boolean> => {
+    try {
+      const current = await Pedometer.getPermissionsAsync();
+      if (current.granted) return true;
+      if (!current.canAskAgain) return false;
+      return (await Pedometer.requestPermissionsAsync()).granted;
+    } catch (error) {
+      console.error('Error checking step permission:', error);
+      return false;
+    }
+  },
+
+  /** Whether permission was already given, without asking. */
+  hasPermission: async (): Promise<boolean> => {
+    try {
+      return (await Pedometer.getPermissionsAsync()).granted;
+    } catch {
+      return false;
+    }
+  },
+
   // Start listening for step updates
   startTracking: async (callback: (data: StepData) => void) => {
     const isAvailable = await stepCounterService.isAvailable();
     if (!isAvailable) {
       console.log('Pedometer not available');
       return { error: 'Pedometer not available' };
+    }
+    if (!(await stepCounterService.ensurePermission())) {
+      return { error: 'Step permission not granted' };
     }
     
     // The live count starts at zero each time we subscribe, so it is added to
@@ -67,10 +96,12 @@ export const stepCounterService = {
       // iOS can report the whole day so far. Android cannot query a date range
       // (the call throws), so there the saved total is all we have.
       let sensorSteps = 0;
-      try {
-        sensorSteps = (await Pedometer.getStepCountAsync(start, end)).steps;
-      } catch {
-        sensorSteps = 0;
+      if (await stepCounterService.hasPermission()) {
+        try {
+          sensorSteps = (await Pedometer.getStepCountAsync(start, end)).steps;
+        } catch {
+          sensorSteps = 0;
+        }
       }
 
       const stepData = toStepData(today, Math.max(saved?.steps ?? 0, sensorSteps));

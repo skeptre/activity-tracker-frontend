@@ -13,6 +13,8 @@ jest.mock('expo-sensors', () => ({
     isAvailableAsync: jest.fn(),
     getStepCountAsync: jest.fn(),
     watchStepCount: jest.fn(),
+    getPermissionsAsync: jest.fn(),
+    requestPermissionsAsync: jest.fn(),
   },
 }));
 
@@ -32,9 +34,13 @@ const captureLiveCallback = () => {
 /** Let saves that the service started but did not wait for finish. */
 const flushPromises = () => new Promise(resolve => setImmediate(resolve));
 
+const permission = (granted: boolean, canAskAgain = true) => ({ granted, canAskAgain }) as any;
+
 beforeEach(async () => {
   await AsyncStorage.clear();
   jest.clearAllMocks();
+  // Permission already given, unless a test says otherwise
+  pedometer.getPermissionsAsync.mockResolvedValue(permission(true));
 });
 
 describe('getStepsToday', () => {
@@ -122,5 +128,47 @@ describe('getWeeklyAverage', () => {
     await stepCounterService.saveSteps(toStepData(today(), 7000));
 
     expect(await stepCounterService.getWeeklyAverage()).toBe(1000);
+  });
+});
+
+describe('step permission', () => {
+  it('does not ask again when permission was already given', async () => {
+    expect(await stepCounterService.ensurePermission()).toBe(true);
+    expect(pedometer.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('asks the user when it has not asked before', async () => {
+    pedometer.getPermissionsAsync.mockResolvedValue(permission(false, true));
+    pedometer.requestPermissionsAsync.mockResolvedValue(permission(true));
+
+    expect(await stepCounterService.ensurePermission()).toBe(true);
+    expect(pedometer.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask again after the user said no for good', async () => {
+    pedometer.getPermissionsAsync.mockResolvedValue(permission(false, false));
+
+    expect(await stepCounterService.ensurePermission()).toBe(false);
+    expect(pedometer.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('does not start listening when permission is refused', async () => {
+    pedometer.isAvailableAsync.mockResolvedValue(true);
+    pedometer.getPermissionsAsync.mockResolvedValue(permission(false, true));
+    pedometer.requestPermissionsAsync.mockResolvedValue(permission(false));
+
+    const result = await stepCounterService.startTracking(jest.fn());
+
+    expect(result).toEqual({ error: 'Step permission not granted' });
+    expect(pedometer.watchStepCount).not.toHaveBeenCalled();
+  });
+
+  it('does not query the sensor for today without permission', async () => {
+    pedometer.isAvailableAsync.mockResolvedValue(true);
+    pedometer.getPermissionsAsync.mockResolvedValue(permission(false, true));
+    await stepCounterService.saveSteps(toStepData(today(), 1200));
+
+    expect((await stepCounterService.getStepsToday()).steps).toBe(1200);
+    expect(pedometer.getStepCountAsync).not.toHaveBeenCalled();
   });
 });

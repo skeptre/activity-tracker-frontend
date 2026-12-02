@@ -44,7 +44,8 @@ const useElapsed = (start?: Date) => {
 };
 
 const PulseDot: React.FC<{ color: string }> = ({ color }) => {
-  const v = React.useRef(new Animated.Value(0)).current;
+  // One Animated.Value for the component's lifetime, created on first render only
+  const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.loop(
       Animated.timing(v, { toValue: 1, duration: 1400, easing: Easing.out(Easing.quad), useNativeDriver: true })

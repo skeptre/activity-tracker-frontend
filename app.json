@@ -22,12 +22,19 @@
         "expo-splash-screen",
         {
           "image": "./app/assets/appIcons/1024.png",
-          "resizeMode": "stretch",
+          "resizeMode": "contain",
           "backgroundColor": "#06080B",
-          "imageWidth": "500%"
+          "imageWidth": 200
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Activity Tracker counts your steps to fill your daily rings."
+        }
+      ],
+      "expo-status-bar"
     ],
     "scheme": "myapp",
     "slug": "frontend-app",

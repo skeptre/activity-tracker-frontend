@@ -9,6 +9,8 @@ interface StepCounterContextType {
   weeklyAverage: number;
   isLoading: boolean;
   isPedometerAvailable: boolean;
+  /** The user allowed step counting (always false where there is no sensor). */
+  hasStepPermission: boolean;
   refreshData: () => Promise<void>;
   generateMockData: () => Promise<void>;
 }
@@ -21,6 +23,7 @@ const StepCounterContext = createContext<StepCounterContextType>({
   weeklyAverage: 0,
   isLoading: true,
   isPedometerAvailable: false,
+  hasStepPermission: false,
   refreshData: async () => {},
   generateMockData: async () => {}
 });
@@ -33,6 +36,7 @@ export const StepCounterProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [weeklyAverage, setWeeklyAverage] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isPedometerAvailable, setIsPedometerAvailable] = useState<boolean>(false);
+  const [hasStepPermission, setHasStepPermission] = useState<boolean>(false);
   const [subscription, setSubscription] = useState<any>(null);
 
   // Fetch all data
@@ -42,6 +46,7 @@ export const StepCounterProvider: React.FC<{ children: React.ReactNode }> = ({ c
       // Check if pedometer is available
       const available = await stepCounterService.isAvailable();
       setIsPedometerAvailable(available);
+      setHasStepPermission(available && (await stepCounterService.hasPermission()));
       
       // Get today's data
       const today = await stepCounterService.getStepsToday();
@@ -95,8 +100,12 @@ export const StepCounterProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   // Initialize on mount
   useEffect(() => {
-    fetchData();
-    initializeTracking();
+    // Ask for step permission first, so the first read of today's steps can use the sensor
+    (async () => {
+      if (await stepCounterService.isAvailable()) await stepCounterService.ensurePermission();
+      await fetchData();
+      await initializeTracking();
+    })();
     
     // Subscribe to app state changes
     const appStateSubscription = AppState.addEventListener('change', handleAppStateChange);
@@ -121,6 +130,7 @@ export const StepCounterProvider: React.FC<{ children: React.ReactNode }> = ({ c
     weeklyAverage,
     isLoading,
     isPedometerAvailable,
+    hasStepPermission,
     refreshData: fetchData,
     generateMockData
   };
