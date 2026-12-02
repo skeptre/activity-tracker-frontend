@@ -38,3 +38,14 @@ yarn-error.*
 app-example
 
 /package-lock.json
+
+# local environment
+.env
+.env.local
+
+# editors
+.idea/
+.vscode/
+
+# tests
+coverage/
