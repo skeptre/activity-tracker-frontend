@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AppState, AppStateStatus } from 'react-native';
 import { stepCounterService, StepData } from '../services/stepCounterService';
+import { emptyDay, localDateKey } from '../services/stepMath';
 
 interface StepCounterContextType {
   todayData: StepData;
@@ -12,13 +13,7 @@ interface StepCounterContextType {
   generateMockData: () => Promise<void>;
 }
 
-const initialStepData: StepData = {
-  date: new Date().toISOString().split('T')[0],
-  steps: 0,
-  calories: 0,
-  distance: 0,
-  duration: 0
-};
+const initialStepData: StepData = emptyDay(localDateKey());
 
 const StepCounterContext = createContext<StepCounterContextType>({
   todayData: initialStepData,

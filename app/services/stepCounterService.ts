@@ -1,35 +1,19 @@
 import { Pedometer } from 'expo-sensors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  StepData,
+  applyLiveReading,
+  averageSteps,
+  emptyDay,
+  localDateKey,
+  localDateKeyDaysAgo,
+  startLiveCount,
+  toStepData,
+} from './stepMath';
+
+export type { StepData } from './stepMath';
 
 const STORAGE_KEY = 'STEP_DATA';
-
-// Interface for step data
-export interface StepData {
-  date: string;
-  steps: number;
-  calories: number;
-  distance: number;
-  duration: number;
-}
-
-// Calculate calories from steps (basic estimation)
-const calculateCalories = (steps: number): number => {
-  // Average person burns around 0.04 calories per step
-  return Math.round(steps * 0.04);
-};
-
-// Calculate distance from steps (basic estimation in km)
-const calculateDistance = (steps: number): number => {
-  // Average stride length is about 0.762 meters
-  const distance = (steps * 0.762) / 1000;
-  return Math.round(distance * 10) / 10; // Round to 1 decimal place
-};
-
-// Calculate duration from steps (basic estimation in minutes)
-const calculateDuration = (steps: number): number => {
-  // Average person takes about 100 steps per minute
-  return Math.round(steps / 100);
-};
 
 export const stepCounterService = {
   // Check if pedometer is available
@@ -50,18 +34,16 @@ export const stepCounterService = {
       return { error: 'Pedometer not available' };
     }
     
+    // The live count starts at zero each time we subscribe, so it is added to
+    // what the day already had (see LiveCount in stepMath.ts).
+    const alreadyToday = await stepCounterService.getStepsToday();
+    let count = startLiveCount(alreadyToday.date, alreadyToday.steps);
+
     return Pedometer.watchStepCount(result => {
-      const { steps } = result;
-      const today = new Date().toISOString().split('T')[0];
-      
-      const stepData: StepData = {
-        date: today,
-        steps,
-        calories: calculateCalories(steps),
-        distance: calculateDistance(steps),
-        duration: calculateDuration(steps)
-      };
-      
+      const reading = applyLiveReading(count, result.steps, localDateKey());
+      count = reading.count;
+
+      const stepData = toStepData(count.day, reading.total);
       stepCounterService.saveSteps(stepData);
       callback(stepData);
     });
@@ -72,42 +54,31 @@ export const stepCounterService = {
     const start = new Date();
     start.setHours(0, 0, 0, 0);
     const end = new Date();
-    const today = end.toISOString().split('T')[0];
-    
-    try {
-      // First check local storage
-      const localData = await stepCounterService.getLocalSteps(today);
-      if (localData) return localData;
+    const today = localDateKey(end);
 
-      // Web and some emulators have no pedometer: return an empty day instead of throwing
+    try {
+      const saved = await stepCounterService.getLocalSteps(today);
+
+      // Web and some emulators have no pedometer: use what is saved (demo data) or an empty day
       if (!(await stepCounterService.isAvailable())) {
-        return { date: today, steps: 0, calories: 0, distance: 0, duration: 0 };
+        return saved ?? emptyDay(today);
       }
 
-      // If not in storage, try to get from pedometer
-      const result = await Pedometer.getStepCountAsync(start, end);
-      const steps = result.steps;
-      
-      const stepData: StepData = {
-        date: today,
-        steps,
-        calories: calculateCalories(steps),
-        distance: calculateDistance(steps),
-        duration: calculateDuration(steps)
-      };
-      
+      // iOS can report the whole day so far. Android cannot query a date range
+      // (the call throws), so there the saved total is all we have.
+      let sensorSteps = 0;
+      try {
+        sensorSteps = (await Pedometer.getStepCountAsync(start, end)).steps;
+      } catch {
+        sensorSteps = 0;
+      }
+
+      const stepData = toStepData(today, Math.max(saved?.steps ?? 0, sensorSteps));
       await stepCounterService.saveSteps(stepData);
       return stepData;
     } catch (error) {
       console.error('Error getting steps for today:', error);
-      // Return default empty data
-      return {
-        date: today,
-        steps: 0,
-        calories: 0,
-        distance: 0,
-        duration: 0
-      };
+      return emptyDay(today);
     }
   },
   
@@ -151,21 +122,8 @@ export const stepCounterService = {
       
       // Get last N days
       for (let i = 0; i < days; i++) {
-        const date = new Date();
-        date.setDate(date.getDate() - i);
-        const dateStr = date.toISOString().split('T')[0];
-        
-        if (allStepData[dateStr]) {
-          result.push(allStepData[dateStr]);
-        } else {
-          result.push({
-            date: dateStr,
-            steps: 0,
-            calories: 0,
-            distance: 0,
-            duration: 0
-          });
-        }
+        const dateStr = localDateKeyDaysAgo(i);
+        result.push(allStepData[dateStr] ?? emptyDay(dateStr));
       }
       
       return result.reverse();
@@ -177,11 +135,7 @@ export const stepCounterService = {
   
   // Get weekly average
   getWeeklyAverage: async (): Promise<number> => {
-    const history = await stepCounterService.getStepHistory(7);
-    if (history.length === 0) return 0;
-    
-    const total = history.reduce((sum, day) => sum + day.steps, 0);
-    return Math.round(total / history.length);
+    return averageSteps(await stepCounterService.getStepHistory(7));
   },
   
   // Clear all step data (for testing)
@@ -200,22 +154,14 @@ export const stepCounterService = {
       
       // Generate data for last 14 days
       for (let i = 0; i < 14; i++) {
-        const date = new Date();
-        date.setDate(date.getDate() - i);
-        const dateStr = date.toISOString().split('T')[0];
-        
+        const dateStr = localDateKeyDaysAgo(i);
+
         // A believable fortnight: a few goal days, a lazy Sunday, and today part-finished
         const shape = [0.66, 1.08, 0.74, 1.16, 0.52, 0.93, 1.03, 0.81, 0.69, 1.12, 0.88, 0.61, 1.05, 0.77];
         const jitter = Math.floor(Math.random() * 600) - 300;
         const steps = Math.max(Math.round(shape[i] * 10000) + jitter, 0);
         
-        mockData[dateStr] = {
-          date: dateStr,
-          steps,
-          calories: calculateCalories(steps),
-          distance: calculateDistance(steps),
-          duration: calculateDuration(steps)
-        };
+        mockData[dateStr] = toStepData(dateStr, steps);
       }
       
       await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(mockData));

@@ -1,5 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authViewModel } from '../features/auth/viewModels/AuthViewModel';
+import { UserRanking, withDemoFriends } from './rankings';
+
+export type { UserRanking } from './rankings';
 
 const USER_STORAGE_KEY = 'USER_DATA';
 const RANKING_STORAGE_KEY = 'USER_RANKINGS';
@@ -12,34 +15,6 @@ export interface User {
   steps?: number;
   lastActive?: string;
 }
-
-export interface UserRanking {
-  id: string;
-  name: string;
-  steps: number;
-  position: number;
-  profileImage?: string;
-}
-
-/** Simulated friends so the leaderboard has company in demo mode. */
-const DEMO_FRIENDS: Omit<UserRanking, 'position'>[] = [
-  { id: 'f1', name: 'Maya Chen', steps: 11240 },
-  { id: 'f2', name: 'Jordan Lee', steps: 9875 },
-  { id: 'f3', name: 'Priya Shah', steps: 8120 },
-  { id: 'f4', name: 'Tom Becker', steps: 7455 },
-  { id: 'f5', name: 'Lena Fischer', steps: 6310 },
-  { id: 'f6', name: 'Omar Haddad', steps: 5020 },
-];
-
-const withFriends = (rankings: UserRanking[]): UserRanking[] => {
-  const ids = new Set(rankings.map(r => r.id));
-  const merged = [
-    ...rankings,
-    ...DEMO_FRIENDS.filter(f => !ids.has(f.id)).map(f => ({ ...f, position: 0 })),
-  ];
-  merged.sort((a, b) => b.steps - a.steps);
-  return merged.map((r, i) => ({ ...r, position: i + 1 }));
-};
 
 export const userService = {
   // Get current user
@@ -105,7 +80,7 @@ export const userService = {
       // Try to get existing rankings
       const rankingsData = await AsyncStorage.getItem(RANKING_STORAGE_KEY);
       if (rankingsData) {
-        return withFriends(JSON.parse(rankingsData).filter((r: UserRanking) => r.id === currentUser.id));
+        return withDemoFriends(JSON.parse(rankingsData).filter((r: UserRanking) => r.id === currentUser.id));
       }
       
       // Create rankings with just the current user
@@ -124,7 +99,7 @@ export const userService = {
       // Store rankings
       await AsyncStorage.setItem(RANKING_STORAGE_KEY, JSON.stringify(rankings));
       
-      return withFriends(rankings);
+      return withDemoFriends(rankings);
     } catch (error) {
       console.error('Error getting user rankings:', error);
       return [];

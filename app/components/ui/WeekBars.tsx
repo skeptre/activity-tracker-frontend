@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import theme, { fonts } from '../../constants/theme';
 import { hexA } from './primitives';
 import { useIntro } from './ActivityRings';
+import { localDateKey } from '../../services/stepMath';
 
 interface Day {
   date: string; // YYYY-MM-DD
@@ -17,7 +18,7 @@ const WeekBars: React.FC<{ days: Day[]; goal: number; height?: number }> = ({ da
   const t = useIntro(1100, 350);
   const max = Math.max(goal * 1.15, ...days.map((d) => d.steps), 1);
   const goalY = (goal / max) * height;
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = localDateKey();
 
   return (
     <View>
