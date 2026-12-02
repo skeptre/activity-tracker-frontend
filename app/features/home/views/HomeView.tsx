@@ -26,7 +26,7 @@ const todayLabel = () =>
 
 const HomeView: React.FC = observer(() => {
   const navigation = useNavigation<any>();
-  const { todayData, weeklyData, weeklyAverage, isLoading, refreshData, generateMockData, isPedometerAvailable } =
+  const { todayData, weeklyData, weeklyAverage, isLoading, refreshData, generateMockData, isPedometerAvailable, hasStepPermission } =
     useStepCounter();
   const [rankings, setRankings] = useState<UserRanking[]>([]);
 
@@ -108,6 +108,16 @@ const HomeView: React.FC = observer(() => {
           <Feather name="info" size={13} color={c.textLight} />
           <Body size={12} color={c.textLight}>
             Showing demo data: this device has no step sensor.
+          </Body>
+        </View>
+      )}
+
+      {isPedometerAvailable && !isLoading && !hasStepPermission && (
+        <View style={styles.demoNote}>
+          <Feather name="alert-circle" size={13} color={c.textLight} />
+          <Body size={12} color={c.textLight}>
+            Step counting is off. Allow Motion &amp; Fitness (iPhone) or Physical activity (Android) for this app in
+            Settings.
           </Body>
         </View>
       )}
