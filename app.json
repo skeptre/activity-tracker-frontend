@@ -39,6 +39,12 @@
       "shortName": "Activity",
       "themeColor": "#06080B",
       "backgroundColor": "#06080B"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "890cc769-1c53-42cb-a8e2-02cdd10fa7e3"
+      }
+    },
+    "owner": "skepslabs"
   }
 }
