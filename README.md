@@ -1,5 +1,7 @@
 # Activity Tracker
 
+[![CI](https://github.com/skeptre/activity-tracker-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/skeptre/activity-tracker-frontend/actions/workflows/ci.yml)
+
 A cross-platform step tracker for iOS, Android and the web. Count your steps, close three activity rings, plan workouts and see where you rank against friends.
 
 Built with **React Native, Expo and TypeScript**. It began as a Year 2 team project at Manchester Metropolitan University, and the frontend was redesigned in 2026.
@@ -49,7 +51,32 @@ npx expo export --platform web   # static web build in dist/
 
 The web build is deployed to Cloudflare Workers (static assets, see `wrangler.jsonc`) by Workers Builds on every push to `master`.
 
-To use the real backend, run [activity-tracker-backend](https://github.com/LG-04/activity-tracker-backend) (Express and SQLite) and set `EXPO_PUBLIC_API_URL` in `.env`.
+To use the real backend, run [activity-tracker-backend](https://github.com/LG-04/activity-tracker-backend) (Express and SQLite), copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL`.
+
+## Tests and checks
+
+```bash
+yarn typecheck   # TypeScript, strict mode
+yarn lint        # ESLint with Expo's config
+yarn test        # Jest unit tests
+```
+
+GitHub Actions runs all three, plus the web build, on every pull request and every push to `master`.
+
+The tests cover the logic that has no screen: the step maths, the leaderboard ranking and the step counter service, with the phone's pedometer and storage replaced by fakes. They run in a time zone ahead of UTC on purpose (see `jest.global-setup.js`).
+
+### What writing the tests found
+
+| Bug | Cause | Fix |
+| --- | --- | --- |
+| Opening the app reset today's steps to almost zero | The pedometer's live count means "steps since the app started listening", and the app saved it as the day's total | The live count is now added to what the day already had (`LiveCount` in `app/services/stepMath.ts`) |
+| Steps just after midnight were filed under yesterday | Days were keyed with `toISOString()`, which is the date in UTC, so east of Greenwich the day changed late | Days are keyed by the device's local date |
+| A day's total never caught up with the sensor | Once a total was saved, the app stopped asking the sensor | On iOS the sensor's total for the day is used when it is ahead of the saved one |
+
+### Known limits
+
+- On Android the pedometer cannot report a date range and delivers no updates in the background, so steps taken while the app is closed are not counted. Reading from Health Connect would fix that.
+- The step counter fixes are covered by unit tests against the pedometer's documented behaviour. They have not been checked on a physical phone yet.
 
 ## Architecture
 
@@ -62,6 +89,9 @@ app/
     home/               Today, Workouts, Leaderboard, Profile views and view model
   providers/            StepCounterProvider (pedometer subscription and app-state handling)
   services/             Step counting, users and rankings, workouts, API
+    stepMath.ts         Pure step maths: conversions, local dates, the live count
+    rankings.ts         Pure leaderboard logic
+    __tests__/          Unit tests
 ```
 
 Views stay thin. State lives in MobX view models and React context, and services wrap the pedometer, AsyncStorage and the REST API.

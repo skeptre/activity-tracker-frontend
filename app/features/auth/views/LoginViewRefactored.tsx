@@ -69,7 +69,7 @@ const LoginView: React.FC = () => {
           <Feather name="info" size={14} color={theme.colors.textLight} style={{ marginTop: 2 }} />
           <Text style={styles.demoNoteText}>
             This web version runs in demo mode with sample data, so there is nothing to sign up for. On a phone, the app
-            counts real steps from the device's step sensor.
+            counts real steps from the device&apos;s step sensor.
           </Text>
         </View>
       </AuthLayout>

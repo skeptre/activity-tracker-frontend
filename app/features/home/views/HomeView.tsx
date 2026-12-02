@@ -157,7 +157,7 @@ const HomeView: React.FC = observer(() => {
       <Card style={{ paddingVertical: 8 }}>
         {me && (
           <Body size={13} style={{ paddingVertical: 8 }}>
-            You're <Body size={13} weight="bold" color={c.primary}>#{me.position}</Body> of {rankings.length} today
+            You&apos;re <Body size={13} weight="bold" color={c.primary}>#{me.position}</Body> of {rankings.length} today
           </Body>
         )}
         {rankings.slice(0, 3).map((r) => (
