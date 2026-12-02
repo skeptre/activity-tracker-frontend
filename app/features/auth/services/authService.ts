@@ -1,7 +1,12 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LoginCredentials, RegisterCredentials, AuthResponse } from '../types';
-import { SignUpFormData, UserProfile } from '../types/auth';
+import {
+  AuthResponse,
+  LoginCredentials,
+  RegisterCredentials,
+  SignUpFormData,
+  UserProfile,
+} from '../types/auth';
 import { Config } from '../../../constants/constants';
 
 // Use the Config from constants

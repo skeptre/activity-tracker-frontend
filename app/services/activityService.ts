@@ -43,10 +43,7 @@ export const activityService = {
     // Apply authentication before making requests
     async getActivities(): Promise<Activity[]> {
         try {
-            // Prepare request config
-            const config = await setAuthHeaderForRequest({});
-            
-            // For now, return mock data since backend might not be implemented
+            // Workouts are demo data until the backend has a workouts endpoint
             return mockActivities;
         } catch (error) {
             console.error('Error fetching activities:', error);

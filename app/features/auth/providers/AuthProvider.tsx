@@ -1,5 +1,4 @@
 import React, { createContext, useContext, ReactNode } from 'react';
-import { authViewModel } from '../viewModels/AuthViewModel';
 import { User } from '../models/User';
 import { useAuth } from '../hooks/useAuth';
 
